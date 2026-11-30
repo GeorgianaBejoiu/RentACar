@@ -241,6 +241,7 @@ def lista_favorite(request):
     return render(request, 'aplicatie/favorite.html', {
         'favorite': favorite
     })
+#Generează URL-urile mașinilor în sitemap
 class MasiniSitemap(Sitemap):
     changefreq = 'weekly'
     priority = 0.8
@@ -253,6 +254,7 @@ class MasiniSitemap(Sitemap):
             'detalii_masina',
             kwargs={'slug': obj.slug}
         )
+#Generează URL-urile paginilor generale
 class PaginiSitemap(Sitemap):
     priority = 1.0
     changefreq = 'weekly'
