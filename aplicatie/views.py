@@ -328,6 +328,7 @@ def solicitare_inchiriere(request, slug):
     })
 
 
+
 @login_required(login_url='login_client')
 def solicitarile_mele(request):
     try:
@@ -337,23 +338,23 @@ def solicitarile_mele(request):
             'Doar clienții pot vedea solicitările.'
         )
 
+    inchirieri_platite = Plata.objects.filter(
+        id_inchiriere__id_client=client,
+        status='Platita'
+    ).values_list('id_inchiriere_id', flat=True)
+
     solicitari = Inchiriere.objects.filter(
         id_client=client
+    ).exclude(
+        id_inchiriere__in=inchirieri_platite
     ).select_related(
         'id_masina'
     ).order_by('-data_inceput')
 
     for solicitare in solicitari:
-        solicitare.plata = (
-    Plata.objects.filter(
-        id_inchiriere=solicitare,
-        status='Platita'
-    ).first()
-    or
-    Plata.objects.filter(
-        id_inchiriere=solicitare
-    ).order_by('-id_plata').first()
-)
+        solicitare.plata = Plata.objects.filter(
+            id_inchiriere=solicitare
+        ).order_by('-id_plata').first()
 
         if solicitare.status == 'Confirmata':
             solicitare.suma_plata = calculeaza_suma_inchirierii(
@@ -363,10 +364,32 @@ def solicitarile_mele(request):
     return render(
         request,
         'aplicatie/solicitarile_mele.html',
-        {
-            'solicitari': solicitari
-        }
+        {'solicitari': solicitari}
     )
+
+@login_required(login_url='login_client')
+def istoric_inchirieri(request):
+    try:
+        client = request.user.persoana.client
+    except (Persoana.DoesNotExist, Client.DoesNotExist):
+        return HttpResponseForbidden(
+            'Doar clienții pot vedea istoricul închirierilor.'
+        )
+
+    plati = Plata.objects.filter(
+        id_inchiriere__id_client=client,
+        status='Platita'
+    ).select_related(
+        'id_inchiriere',
+        'id_inchiriere__id_masina'
+    ).order_by('-data_platii')
+
+    return render(
+        request,
+        'aplicatie/istoric_inchirieri.html',
+        {'plati': plati}
+    )
+
 
 def calculeaza_suma_inchirierii(inchiriere):
     durata = (
@@ -380,6 +403,7 @@ def calculeaza_suma_inchirierii(inchiriere):
     suma = pret_pe_ora * Decimal(numar_ore)
 
     return suma.quantize(Decimal('0.01'))
+
 
 @login_required(login_url='login_client')
 @require_POST
@@ -402,22 +426,22 @@ def initiaza_plata(request, id_inchiriere):
             'Poți plăti doar închirierile confirmate.'
         )
 
-    plata = Plata.objects.filter(
-        id_inchiriere=inchiriere,
-        status='Platita'
-    ).first()
-
-    if plata:
-        return redirect('solicitarile_mele')
-
-    suma = calculeaza_suma_inchirierii(inchiriere)
-
     if not settings.STRIPE_SECRET_KEY:
         return HttpResponseServerError(
             'Serviciul de plată nu este configurat.'
         )
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
+
+    plata = Plata.objects.filter(
+        id_inchiriere=inchiriere,
+        status='Platita'
+    ).first()
+
+    if plata:
+        return redirect('istoric_inchirieri')
+
+    suma = calculeaza_suma_inchirierii(inchiriere)
 
     plata = Plata.objects.filter(
         id_inchiriere=inchiriere,
@@ -434,14 +458,39 @@ def initiaza_plata(request, id_inchiriere):
                 return redirect(sesiune_existenta.url)
 
             if sesiune_existenta.status == 'complete':
-                return redirect('solicitarile_mele')
+                if sesiune_existenta.payment_status == 'paid':
+                    if (
+                        sesiune_existenta.amount_total != int(plata.suma * 100)
+                        or sesiune_existenta.currency != 'ron'
+                    ):
+                        return HttpResponseServerError(
+                            'Suma sau moneda plății nu corespunde.'
+                        )
+
+                    plata.status = 'Platita'
+                    plata.data_platii = timezone.now()
+                    plata.stripe_payment_intent_id = (
+                        sesiune_existenta.payment_intent
+                    )
+                    plata.save(update_fields=[
+                        'status',
+                        'data_platii',
+                        'stripe_payment_intent_id'
+                    ])
+
+                    return redirect('istoric_inchirieri')
+
+                return HttpResponse(
+                    'Sesiunea este finalizată, dar plata nu este confirmată.',
+                    status=400
+                )
 
         except stripe.StripeError as e:
             print(
                 f'Eroare Stripe: {type(e).__name__}: {e}'
             )
             return HttpResponseServerError(
-                'Nu am putut iniția plata. Te rugăm să încerci din nou.'
+                'Nu am putut verifica plata.'
             )
 
     if plata is None:
@@ -500,12 +549,93 @@ def initiaza_plata(request, id_inchiriere):
             'Nu am putut iniția plata. Te rugăm să încerci din nou.'
         )
 
+
 @login_required(login_url='login_client')
 def plata_succes(request):
-    return render(
-        request,
-        'aplicatie/plata_succes.html'
-    )
+    session_id = request.GET.get('session_id')
+
+    if not session_id:
+        return HttpResponse(
+            'Lipsește identificatorul sesiunii de plată.',
+            status=400
+        )
+
+    if not settings.STRIPE_SECRET_KEY:
+        return HttpResponseServerError(
+            'Serviciul de plată nu este configurat.'
+        )
+
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+
+    try:
+        sesiune = stripe.checkout.Session.retrieve(session_id)
+    except stripe.StripeError as e:
+        print(f'Eroare Stripe la verificarea plății: {e}')
+        return HttpResponseServerError(
+            'Nu am putut verifica plata.'
+        )
+
+    if sesiune.status != 'complete' or sesiune.payment_status != 'paid':
+        return render(
+            request,
+            'aplicatie/plata_succes.html',
+            {'plata_confirmata': False}
+        )
+
+    sesiune = sesiune.to_dict()
+
+    metadata = sesiune.get('metadata') or {}
+    plata_id = metadata.get('plata_id')
+
+    if not plata_id:
+        return HttpResponse(
+            'Nu am putut identifica plata.',
+            status=400
+        )
+
+    try:
+        client = request.user.persoana.client
+    except (Persoana.DoesNotExist, Client.DoesNotExist):
+        return HttpResponseForbidden(
+            'Nu ai permisiunea de a accesa această plată.'
+        )
+
+    try:
+        with transaction.atomic():
+            plata = Plata.objects.select_for_update().get(
+                id_plata=plata_id,
+                stripe_checkout_session_id=session_id,
+                id_inchiriere__id_client=client
+            )
+
+            if (
+                sesiune.get('amount_total') != int(plata.suma * 100)
+                or sesiune.get('currency') != 'ron'
+            ):
+                return HttpResponse(
+                    'Suma sau moneda plății nu corespunde.',
+                    status=400
+                )
+
+            if plata.status != 'Platita':
+                plata.status = 'Platita'
+                plata.data_platii = timezone.now()
+                plata.stripe_payment_intent_id = (
+                    sesiune.get('payment_intent')
+                )
+                plata.save(update_fields=[
+                    'status',
+                    'data_platii',
+                    'stripe_payment_intent_id'
+                ])
+
+    except Plata.DoesNotExist:
+        return HttpResponse(
+            'Plata nu a fost găsită pentru această închiriere.',
+            status=404
+        )
+
+    return redirect('istoric_inchirieri')
 
 
 @login_required(login_url='login_client')
@@ -518,17 +648,10 @@ def plata_anulata(request):
 @csrf_exempt
 @require_POST
 def webhook_stripe(request):
-    webhook_secret = getattr(
-        settings,
-        'STRIPE_WEBHOOK_SECRET',
-        None
-    )
+    webhook_secret = getattr(settings, 'STRIPE_WEBHOOK_SECRET', None)
 
     if not webhook_secret:
-        return HttpResponse(
-            'Webhook-ul nu este configurat.',
-            status=500
-        )
+        return HttpResponse('Webhook-ul nu este configurat.', status=500)
 
     payload = request.body
     semnatura = request.headers.get('Stripe-Signature')
@@ -540,10 +663,7 @@ def webhook_stripe(request):
             webhook_secret
         )
     except (ValueError, stripe.SignatureVerificationError):
-        return HttpResponse(
-            'Semnătură invalidă.',
-            status=400
-        )
+        return HttpResponse('Semnătură invalidă.', status=400)
 
     if eveniment['type'] not in [
         'checkout.session.completed',
@@ -553,10 +673,17 @@ def webhook_stripe(request):
 
     sesiune = eveniment['data']['object']
 
+    # Convertim obiectul Stripe într-un dicționar Python
+    if hasattr(sesiune, 'to_dict_recursive'):
+        sesiune = sesiune.to_dict_recursive()
+    else:
+        sesiune = dict(sesiune)
+
     if sesiune.get('payment_status') != 'paid':
         return HttpResponse('Plata nu este confirmată.', status=200)
 
-    plata_id = sesiune.get('metadata', {}).get('plata_id')
+    metadata = sesiune.get('metadata') or {}
+    plata_id = metadata.get('plata_id')
 
     if not plata_id:
         return HttpResponse('ID-ul plății lipsește.', status=400)
@@ -582,8 +709,8 @@ def webhook_stripe(request):
             if plata.status != 'Platita':
                 plata.status = 'Platita'
                 plata.data_platii = timezone.now()
-                plata.stripe_payment_intent_id = (
-                    sesiune.get('payment_intent')
+                plata.stripe_payment_intent_id = sesiune.get(
+                    'payment_intent'
                 )
                 plata.save(update_fields=[
                     'status',

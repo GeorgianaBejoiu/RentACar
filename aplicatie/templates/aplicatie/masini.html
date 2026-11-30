@@ -26,6 +26,10 @@ Descoperă mașinile disponibile pentru închiriere la RentACar. Alege marca, mo
             📋 Solicitările mele
         </a>
 
+        <a href="{% url 'istoric_inchirieri' %}" class="favorite-page-link">
+            📜 Istoricul închirierilor
+        </a>
+
         <a href="{% url 'logout_client' %}" class="logout-link">
             Deconectare
         </a>
@@ -61,7 +65,10 @@ Descoperă mașinile disponibile pentru închiriere la RentACar. Alege marca, mo
             <option value="">Toate mărcile</option>
 
             {% for marca in marci %}
-                <option value="{{ marca.id_marca }}" {% if marca_selectata == marca.id_marca|stringformat:"s" %}selected{% endif %}>
+                <option
+                    value="{{ marca.id_marca }}"
+                    {% if marca_selectata == marca.id_marca|stringformat:"s" %}selected{% endif %}
+                >
                     {{ marca.marca }}
                 </option>
             {% endfor %}
@@ -72,7 +79,10 @@ Descoperă mașinile disponibile pentru închiriere la RentACar. Alege marca, mo
             <option value="">Toate tipurile</option>
 
             {% for tip in tipuri %}
-                <option value="{{ tip.id_tip }}" {% if tip_selectat == tip.id_tip|stringformat:"s" %}selected{% endif %}>
+                <option
+                    value="{{ tip.id_tip }}"
+                    {% if tip_selectat == tip.id_tip|stringformat:"s" %}selected{% endif %}
+                >
                     {{ tip.tip }}
                 </option>
             {% endfor %}
@@ -83,7 +93,10 @@ Descoperă mașinile disponibile pentru închiriere la RentACar. Alege marca, mo
             <option value="">Toate clasele</option>
 
             {% for clasa in clase %}
-                <option value="{{ clasa.id_clasa }}" {% if clasa_selectata == clasa.id_clasa|stringformat:"s" %}selected{% endif %}>
+                <option
+                    value="{{ clasa.id_clasa }}"
+                    {% if clasa_selectata == clasa.id_clasa|stringformat:"s" %}selected{% endif %}
+                >
                     {{ clasa.clasa }}
                 </option>
             {% endfor %}

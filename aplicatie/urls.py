@@ -12,6 +12,7 @@ urlpatterns = [
     path('masini/<int:id_masina>/favorite/',views.toggle_favorit,name='toggle_favorit'),
     path('favorite/',views.lista_favorite,name='lista_favorite'),
     path('solicitarile-mele/',views.solicitarile_mele,name='solicitarile_mele'),
+    path('istoric-inchirieri/',views.istoric_inchirieri,name='istoric_inchirieri'),
     path('', views.lista_masini, name='home'),
     path('masini/<slug:slug>/solicitare/',views.solicitare_inchiriere,name='solicitare_inchiriere'),
     path('inchiriere/<int:id_inchiriere>/plateste/',views.initiaza_plata,name='initiaza_plata'),
