@@ -1,4 +1,3 @@
-
 {% extends 'aplicatie/base.html' %}
 
 {% block title %}Istoricul închirierilor | RentACar{% endblock %}
@@ -10,7 +9,7 @@
         <h1 class="text-center mb-4">Istoricul închirierilor</h1>
 
         <p class="text-center mb-4" style="color: #aab7c8;">
-            Aici găsești închirierile pentru care plata a fost confirmată.
+            Aici găsești închirierile achitate și solicitările anulate.
         </p>
 
         {% for plata in plati %}
@@ -54,16 +53,46 @@
                     </p>
                 </div>
             </div>
+        {% endfor %}
 
-        {% empty %}
+        {% for solicitare in solicitari_anulate %}
+            <div class="card mb-4 shadow-sm"
+                 style="background-color: #1c293b; color: white; border: 1px solid #34445a;">
+
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <h5 class="mb-0">
+                            {{ solicitare.id_masina.marca }}
+                            {{ solicitare.id_masina.model }}
+                        </h5>
+
+                        <span class="badge bg-danger">
+                            Solicitare anulată
+                        </span>
+                    </div>
+
+                    <p class="mb-2">
+                        <strong>Data preluării:</strong>
+                        {{ solicitare.data_inceput|date:"d.m.Y H:i" }}
+                    </p>
+
+                    <p class="mb-0">
+                        <strong>Data returnării:</strong>
+                        {{ solicitare.data_sfarsit|date:"d.m.Y H:i" }}
+                    </p>
+                </div>
+            </div>
+        {% endfor %}
+
+        {% if not plati and not solicitari_anulate %}
             <div class="text-center p-5"
                  style="background-color: #1c293b; border-radius: 12px; color: white;">
                 <h4>Nu există încă închirieri în istoric.</h4>
                 <p style="color: #aab7c8;">
-                    Închirierile achitate vor apărea aici.
+                    Închirierile achitate și solicitările anulate vor apărea aici.
                 </p>
             </div>
-        {% endfor %}
+        {% endif %}
 
         <div class="text-center mt-4">
             <a href="{% url 'solicitarile_mele' %}" class="btn btn-primary">

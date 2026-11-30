@@ -397,8 +397,6 @@ def solicitare_inchiriere(request, slug):
     )
 
 
-
-
 @login_required(login_url='login_client')
 def solicitarile_mele(request):
     client = obtine_client_autentificat(request)
@@ -416,27 +414,17 @@ def solicitarile_mele(request):
     solicitari = Inchiriere.objects.filter(
         id_client=client
     ).exclude(
-<<<<<<< HEAD
-        plata__status='Platita'
-=======
         id_inchiriere__in=inchirieri_platite
->>>>>>> feature/istoric-inchirieri
+    ).exclude(
+        status='Anulata'
     ).select_related(
         'id_masina'
     ).order_by('-data_inceput')
 
     for solicitare in solicitari:
-<<<<<<< HEAD
-        solicitare.plata = (
-            Plata.objects.filter(
-                id_inchiriere=solicitare
-            ).order_by('-id_plata').first()
-        )
-=======
         solicitare.plata = Plata.objects.filter(
             id_inchiriere=solicitare
         ).order_by('-id_plata').first()
->>>>>>> feature/istoric-inchirieri
 
         if solicitare.status == 'Confirmata':
             solicitare.suma_plata = calculeaza_suma_inchirierii(
@@ -448,12 +436,11 @@ def solicitarile_mele(request):
         'aplicatie/solicitarile_mele.html',
         {'solicitari': solicitari}
     )
-
 @login_required(login_url='login_client')
 def istoric_inchirieri(request):
-    try:
-        client = request.user.persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Doar clienții pot vedea istoricul închirierilor.'
         )
@@ -466,13 +453,21 @@ def istoric_inchirieri(request):
         'id_inchiriere__id_masina'
     ).order_by('-data_platii')
 
+    solicitari_anulate = Inchiriere.objects.filter(
+        id_client=client,
+        status='Anulata'
+    ).select_related(
+        'id_masina'
+    ).order_by('-data_inceput')
+
     return render(
         request,
         'aplicatie/istoric_inchirieri.html',
-        {'plati': plati}
+        {
+            'plati': plati,
+            'solicitari_anulate': solicitari_anulate,
+        }
     )
-
-
 def calculeaza_suma_inchirierii(inchiriere):
     durata = (
         inchiriere.data_sfarsit - inchiriere.data_inceput
@@ -634,19 +629,6 @@ def initiaza_plata(request, id_inchiriere):
 
 @login_required(login_url='login_client')
 def plata_succes(request):
-<<<<<<< HEAD
-    client = obtine_client_autentificat(request)
-
-    if client is None:
-        return HttpResponseForbidden(
-            'Doar clienții pot accesa această pagină.'
-        )
-
-    return render(
-        request,
-        'aplicatie/plata_succes.html'
-    )
-=======
     session_id = request.GET.get('session_id')
 
     if not session_id:
@@ -688,9 +670,9 @@ def plata_succes(request):
             status=400
         )
 
-    try:
-        client = request.user.persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Nu ai permisiunea de a accesa această plată.'
         )
@@ -731,7 +713,6 @@ def plata_succes(request):
         )
 
     return redirect('istoric_inchirieri')
->>>>>>> feature/istoric-inchirieri
 
 
 @login_required(login_url='login_client')
@@ -893,36 +874,6 @@ def angajat_inchirieri(request):
     return render(
         request,
         'aplicatie/angajat_inchirieri.html',
-        {
-            'inchirieri': inchirieri,
-        }
-    )
-
-
-@login_required(login_url='login_client')
-def angajat_status_inchirieri(request):
-    try:
-        persoana = request.user.persoana
-
-        if persoana.tip_persoana != 'Angajat':
-            return HttpResponseForbidden('Nu ai permisiunea.')
-
-        persoana.angajat
-
-    except (Persoana.DoesNotExist, Angajat.DoesNotExist):
-        return HttpResponseForbidden(
-            'Contul nu este asociat unui angajat.'
-        )
-
-    inchirieri = Inchiriere.objects.select_related(
-        'id_client',
-        'id_client__id_persoana',
-        'id_masina'
-    ).order_by('-data_inceput')
-
-    return render(
-        request,
-        'aplicatie/angajat_status_inchirieri.html',
         {
             'inchirieri': inchirieri,
         }

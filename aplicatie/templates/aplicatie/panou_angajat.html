@@ -1,3 +1,4 @@
+
 {% extends 'aplicatie/base.html' %}
 
 {% block title %}Panoul angajatului | RentACar{% endblock %}
@@ -12,6 +13,7 @@
                 Deconectare
             </a>
         </div>
+
         <div class="mb-5">
             <h1 class="text-start fw-bold mb-2">Panoul angajatului</h1>
             <p class="text-secondary fs-5 mb-0">
@@ -21,7 +23,7 @@
 
         <div class="row g-4">
 
-            <div class="col-12 col-md-6 col-lg-4">
+            <div class="col-12 col-md-6">
                 <div class="card h-100 border-secondary shadow">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="fs-1 mb-3">🚗</div>
@@ -36,22 +38,7 @@
                 </div>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-4">
-                <div class="card h-100 border-secondary shadow">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <div class="fs-1 mb-3">📋</div>
-                        <h5 class="card-title fw-bold">Status închirieri</h5>
-                        <p class="card-text text-secondary flex-grow-1">
-                            Verifică statusul solicitărilor de închiriere.
-                        </p>
-                        <a href="{% url 'angajat_status_inchirieri' %}" class="btn btn-primary w-100 mt-3">
-                            Vezi statusurile
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-lg-4">
+            <div class="col-12 col-md-6">
                 <div class="card h-100 border-secondary shadow">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="fs-1 mb-3">💳</div>
