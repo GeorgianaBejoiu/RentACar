@@ -1,26 +1,55 @@
+
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden, HttpResponseServerError, JsonResponse
+from django.http import (
+    HttpResponseForbidden,
+    HttpResponseServerError,
+    JsonResponse,
+    HttpResponse,
+)
 from django.contrib.auth.models import User
 from django.db import transaction
-from .forms import InregistrareClientForm, SolicitareInchiriereForm
 from django.db.models import Q
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
-from decimal import Decimal
-from math import ceil
 from django.utils import timezone
 from django.conf import settings
-import stripe
 from django.views.decorators.http import require_POST
-
-from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Persoana, Client, Masina, Marca, Tip, Clasa, MasinaFavorite, Inchiriere, Plata
+from decimal import Decimal
+from math import ceil
 
+import stripe
+
+from .forms import InregistrareClientForm, SolicitareInchiriereForm
+from .models import (
+    Persoana,
+    Client,
+    Angajat,
+    Masina,
+    Marca,
+    Tip,
+    Clasa,
+    MasinaFavorite,
+    Inchiriere,
+    Plata,
+)
+
+
+def obtine_client_autentificat(request):
+    try:
+        persoana = request.user.persoana
+
+        if persoana.tip_persoana != 'Client':
+            return None
+
+        return persoana.client
+
+    except (Persoana.DoesNotExist, Client.DoesNotExist):
+        return None
 
 
 def login_client(request):
@@ -32,62 +61,81 @@ def login_client(request):
     if request.method == 'POST' and form.is_valid():
         utilizator = form.get_user()
 
-        # Verificăm dacă utilizatorul este administrator
+        # Administrator
         if utilizator.is_staff:
             login(request, utilizator)
             return redirect('admin:index')
 
-        # Dacă nu este administrator, verificăm dacă este client
+        # Verificăm persoana asociată contului
         try:
             persoana = utilizator.persoana
-            client = persoana.client
 
-        except (Persoana.DoesNotExist, Client.DoesNotExist):
+        except Persoana.DoesNotExist:
             form.add_error(
                 None,
-                'Acest cont nu este asociat unui client.'
+                'Acest cont nu este asociat unei persoane.'
             )
 
         else:
-            login(request, utilizator)
-            return redirect('lista_masini')
+            # Angajat
+            if persoana.tip_persoana == 'Angajat':
+                try:
+                    persoana.angajat
+                except Angajat.DoesNotExist:
+                    form.add_error(
+                        None,
+                        'Contul nu are un profil de angajat.'
+                    )
+                else:
+                    login(request, utilizator)
+                    return redirect('panou_angajat')
 
-    #Afisam pagina de login si ii transmitem formularul.
+            # Client
+            elif persoana.tip_persoana == 'Client':
+                try:
+                    persoana.client
+                except Client.DoesNotExist:
+                    form.add_error(
+                        None,
+                        'Contul nu are un profil de client.'
+                    )
+                else:
+                    login(request, utilizator)
+                    return redirect('lista_masini')
+
     return render(
         request,
         'aplicatie/login.html',
         {'form': form}
     )
 
+
 @login_required(login_url='login_client')
 def client_home(request):
-    try:
-        persoana = request.user.persoana
-        client = persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Nu ai permisiunea de a accesa pagina clientului.'
         )
 
     return render(request, 'aplicatie/client_home.html')
 
+
 def logout_client(request):
     logout(request)
     return redirect('login_client')
 
 
-
 def lista_masini(request):
-    # Inițializăm favoritele și numele clientului
-    # cu valori implicite pentru vizitatorii neautentificați.
     masini_favorite_ids = set()
     nume_client = ''
 
-    # Dacă utilizatorul este autentificat, verificăm dacă este client.
     if request.user.is_authenticated:
-        try:
+        client = obtine_client_autentificat(request)
+
+        if client is not None:
             persoana = request.user.persoana
-            client = persoana.client
 
             masini_favorite_ids = set(
                 MasinaFavorite.objects.filter(
@@ -97,13 +145,8 @@ def lista_masini(request):
 
             nume_client = persoana.prenume + ' ' + persoana.nume
 
-        except (Persoana.DoesNotExist, Client.DoesNotExist):
-            pass
-
-    # Preluăm mașinile disponibile.
     masini = Masina.objects.filter(status='Disponibila')
 
-    # Căutare după model sau marcă.
     cautare = request.GET.get('q', '')
 
     if cautare:
@@ -112,7 +155,6 @@ def lista_masini(request):
             Q(marca__marca__icontains=cautare)
         )
 
-    # Preluăm filtrele selectate.
     marca_selectata = request.GET.get('marca')
     tip_selectat = request.GET.get('tip')
     clasa_selectata = request.GET.get('clasa')
@@ -126,7 +168,6 @@ def lista_masini(request):
     if clasa_selectata:
         masini = masini.filter(clasa__id_clasa=clasa_selectata)
 
-    # Preluăm opțiunile disponibile pentru filtre.
     marci = Marca.objects.all()
     tipuri = Tip.objects.all()
     clase = Clasa.objects.all()
@@ -142,21 +183,35 @@ def lista_masini(request):
         'clasa_selectata': clasa_selectata,
         'nume_client': nume_client,
     })
+
+
 def detalii_masina(request, slug):
     masina = get_object_or_404(
         Masina,
         slug=slug,
         status='Disponibila'
     )
-    return render(request, 'aplicatie/detalii_masina.html', {'masina': masina})
+
+    return render(
+        request,
+        'aplicatie/detalii_masina.html',
+        {'masina': masina}
+    )
+
+
 def redirectionare_masina(request, id_masina):
-    masina = get_object_or_404(Masina, id_masina=id_masina)
+    masina = get_object_or_404(
+        Masina,
+        id_masina=id_masina
+    )
 
     return redirect(
         'detalii_masina',
         slug=masina.slug,
         permanent=True
     )
+
+
 def inregistrare_client(request):
     form = InregistrareClientForm(request.POST or None)
 
@@ -190,20 +245,26 @@ def inregistrare_client(request):
         {'form': form}
     )
 
+
 @login_required(login_url='login_client')
 def toggle_favorit(request, id_masina):
     if request.method != 'POST':
         return JsonResponse(
-            {'success': False, 'error': 'Metoda nu este permisă.'},
+            {
+                'success': False,
+                'error': 'Metoda nu este permisă.'
+            },
             status=405
         )
 
-    try:
-        persoana = request.user.persoana
-        client = persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return JsonResponse(
-            {'success': False, 'error': 'Nu ai permisiunea.'},
+            {
+                'success': False,
+                'error': 'Nu ai permisiunea.'
+            },
             status=403
         )
 
@@ -228,12 +289,12 @@ def toggle_favorit(request, id_masina):
         'este_favorita': este_favorita
     })
 
+
 @login_required(login_url='login_client')
 def lista_favorite(request):
-    try:
-        persoana = request.user.persoana
-        client = persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Nu ai permisiunea de a accesa această pagină.'
         )
@@ -250,7 +311,9 @@ def lista_favorite(request):
     return render(request, 'aplicatie/favorite.html', {
         'favorite': favorite
     })
-#Generează URL-urile mașinilor în sitemap
+
+
+# Generează URL-urile mașinilor în sitemap
 class MasiniSitemap(Sitemap):
     changefreq = 'weekly'
     priority = 0.8
@@ -263,23 +326,25 @@ class MasiniSitemap(Sitemap):
             'detalii_masina',
             kwargs={'slug': obj.slug}
         )
-#Generează URL-urile paginilor generale
+
+
+# Generează URL-urile paginilor generale
 class PaginiSitemap(Sitemap):
     priority = 1.0
     changefreq = 'weekly'
 
     def items(self):
-        return ['home','lista_masini']
+        return ['home', 'lista_masini']
 
     def location(self, item):
         return reverse(item)
-    
+
 
 @login_required(login_url='login_client')
 def solicitare_inchiriere(request, slug):
-    try:
-        client = request.user.persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Doar clienții pot solicita o închiriere.'
         )
@@ -322,38 +387,40 @@ def solicitare_inchiriere(request, slug):
                 'aplicatie/confirmare_solicitare.html'
             )
 
-    return render(request, 'aplicatie/solicitare_inchiriere.html', {
-        'form': form,
-        'masina': masina
-    })
+    return render(
+        request,
+        'aplicatie/solicitare_inchiriere.html',
+        {
+            'form': form,
+            'masina': masina
+        }
+    )
+
 
 
 @login_required(login_url='login_client')
 def solicitarile_mele(request):
-    try:
-        client = request.user.persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Doar clienții pot vedea solicitările.'
         )
 
     solicitari = Inchiriere.objects.filter(
         id_client=client
+    ).exclude(
+        plata__status='Platita'
     ).select_related(
         'id_masina'
     ).order_by('-data_inceput')
 
     for solicitare in solicitari:
         solicitare.plata = (
-    Plata.objects.filter(
-        id_inchiriere=solicitare,
-        status='Platita'
-    ).first()
-    or
-    Plata.objects.filter(
-        id_inchiriere=solicitare
-    ).order_by('-id_plata').first()
-)
+            Plata.objects.filter(
+                id_inchiriere=solicitare
+            ).order_by('-id_plata').first()
+        )
 
         if solicitare.status == 'Confirmata':
             solicitare.suma_plata = calculeaza_suma_inchirierii(
@@ -381,12 +448,13 @@ def calculeaza_suma_inchirierii(inchiriere):
 
     return suma.quantize(Decimal('0.01'))
 
+
 @login_required(login_url='login_client')
 @require_POST
 def initiaza_plata(request, id_inchiriere):
-    try:
-        client = request.user.persoana.client
-    except (Persoana.DoesNotExist, Client.DoesNotExist):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
         return HttpResponseForbidden(
             'Doar clienții pot efectua plăți.'
         )
@@ -500,8 +568,16 @@ def initiaza_plata(request, id_inchiriere):
             'Nu am putut iniția plata. Te rugăm să încerci din nou.'
         )
 
+
 @login_required(login_url='login_client')
 def plata_succes(request):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
+        return HttpResponseForbidden(
+            'Doar clienții pot accesa această pagină.'
+        )
+
     return render(
         request,
         'aplicatie/plata_succes.html'
@@ -510,10 +586,18 @@ def plata_succes(request):
 
 @login_required(login_url='login_client')
 def plata_anulata(request):
+    client = obtine_client_autentificat(request)
+
+    if client is None:
+        return HttpResponseForbidden(
+            'Doar clienții pot accesa această pagină.'
+        )
+
     return render(
         request,
         'aplicatie/plata_anulata.html'
     )
+
 
 @csrf_exempt
 @require_POST
@@ -549,17 +633,26 @@ def webhook_stripe(request):
         'checkout.session.completed',
         'checkout.session.async_payment_succeeded'
     ]:
-        return HttpResponse('Eveniment ignorat.', status=200)
+        return HttpResponse(
+            'Eveniment ignorat.',
+            status=200
+        )
 
     sesiune = eveniment['data']['object']
 
     if sesiune.get('payment_status') != 'paid':
-        return HttpResponse('Plata nu este confirmată.', status=200)
+        return HttpResponse(
+            'Plata nu este confirmată.',
+            status=200
+        )
 
     plata_id = sesiune.get('metadata', {}).get('plata_id')
 
     if not plata_id:
-        return HttpResponse('ID-ul plății lipsește.', status=400)
+        return HttpResponse(
+            'ID-ul plății lipsește.',
+            status=400
+        )
 
     try:
         with transaction.atomic():
@@ -592,6 +685,129 @@ def webhook_stripe(request):
                 ])
 
     except Plata.DoesNotExist:
-        return HttpResponse('Plata nu a fost găsită.', status=404)
+        return HttpResponse(
+            'Plata nu a fost găsită.',
+            status=404
+        )
 
-    return HttpResponse('Plata confirmată.', status=200)
+    return HttpResponse(
+        'Plata confirmată.',
+        status=200
+    )
+
+
+@login_required(login_url='login_client')
+def panou_angajat(request):
+    try:
+        persoana = request.user.persoana
+
+        if persoana.tip_persoana != 'Angajat':
+            return HttpResponseForbidden(
+                'Nu ai permisiunea de a accesa această pagină.'
+            )
+
+        angajat = persoana.angajat
+
+    except (Persoana.DoesNotExist, Angajat.DoesNotExist):
+        return HttpResponseForbidden(
+            'Contul nu este asociat unui angajat.'
+        )
+
+    return render(
+        request,
+        'aplicatie/panou_angajat.html',
+        {
+            'angajat': angajat,
+        }
+    )
+
+
+@login_required(login_url='login_client')
+def angajat_inchirieri(request):
+    try:
+        persoana = request.user.persoana
+
+        if persoana.tip_persoana != 'Angajat':
+            return HttpResponseForbidden('Nu ai permisiunea.')
+
+        persoana.angajat
+
+    except (Persoana.DoesNotExist, Angajat.DoesNotExist):
+        return HttpResponseForbidden(
+            'Contul nu este asociat unui angajat.'
+        )
+
+    inchirieri = Inchiriere.objects.select_related(
+        'id_client',
+        'id_client__id_persoana',
+        'id_masina'
+    ).order_by('-data_inceput')
+
+    return render(
+        request,
+        'aplicatie/angajat_inchirieri.html',
+        {
+            'inchirieri': inchirieri,
+        }
+    )
+
+
+@login_required(login_url='login_client')
+def angajat_status_inchirieri(request):
+    try:
+        persoana = request.user.persoana
+
+        if persoana.tip_persoana != 'Angajat':
+            return HttpResponseForbidden('Nu ai permisiunea.')
+
+        persoana.angajat
+
+    except (Persoana.DoesNotExist, Angajat.DoesNotExist):
+        return HttpResponseForbidden(
+            'Contul nu este asociat unui angajat.'
+        )
+
+    inchirieri = Inchiriere.objects.select_related(
+        'id_client',
+        'id_client__id_persoana',
+        'id_masina'
+    ).order_by('-data_inceput')
+
+    return render(
+        request,
+        'aplicatie/angajat_status_inchirieri.html',
+        {
+            'inchirieri': inchirieri,
+        }
+    )
+
+
+@login_required(login_url='login_client')
+def angajat_plati(request):
+    try:
+        persoana = request.user.persoana
+
+        if persoana.tip_persoana != 'Angajat':
+            return HttpResponseForbidden('Nu ai permisiunea.')
+
+        persoana.angajat
+
+    except (Persoana.DoesNotExist, Angajat.DoesNotExist):
+        return HttpResponseForbidden(
+            'Contul nu este asociat unui angajat.'
+        )
+
+    plati = Plata.objects.select_related(
+        'id_inchiriere',
+        'id_inchiriere__id_client',
+        'id_inchiriere__id_client__id_persoana',
+        'id_inchiriere__id_masina'
+    ).order_by('-id_plata')
+
+    return render(
+        request,
+        'aplicatie/angajat_plati.html',
+        {
+            'plati': plati,
+        }
+    )

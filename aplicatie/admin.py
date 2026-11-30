@@ -1,6 +1,7 @@
 
 from django.contrib import admin
 from django import forms
+from django.db import transaction
 
 from .models import (
     Persoana,
@@ -23,7 +24,98 @@ from .models import (
 )
 
 
-admin.site.register(Persoana)
+# FORMULAR PERSOANA
+class PersoanaAdminForm(forms.ModelForm):
+
+    functie = forms.CharField(
+        max_length=100,
+        required=False,
+        label='Funcție'
+    )
+
+    salariu = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        min_value=0,
+        label='Salariu'
+    )
+
+    class Meta:
+        model = Persoana
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.instance.pk:
+            angajat = Angajat.objects.filter(
+                id_persoana=self.instance
+            ).first()
+
+            if angajat:
+                self.fields['functie'].initial = angajat.functie
+                self.fields['salariu'].initial = angajat.salariu
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        tip_persoana = cleaned_data.get('tip_persoana')
+        functie = cleaned_data.get('functie')
+        salariu = cleaned_data.get('salariu')
+
+        if tip_persoana == 'Angajat':
+            if not functie:
+                self.add_error(
+                    'functie',
+                    'Completează funcția angajatului.'
+                )
+
+            if salariu is None:
+                self.add_error(
+                    'salariu',
+                    'Completează salariul angajatului.'
+                )
+
+        return cleaned_data
+
+
+# ADMINISTRARE PERSOANA
+@admin.register(Persoana)
+class PersoanaAdmin(admin.ModelAdmin):
+
+    form = PersoanaAdminForm
+
+    list_display = (
+        'id_persoana',
+        'nume',
+        'prenume',
+        'email',
+        'tip_persoana',
+    )
+
+    list_filter = ('tip_persoana',)
+
+    search_fields = (
+        'nume',
+        'prenume',
+        'email',
+    )
+
+    def save_model(self, request, obj, form, change):
+        with transaction.atomic():
+            super().save_model(request, obj, form, change)
+
+            if obj.tip_persoana == 'Angajat':
+                Angajat.objects.update_or_create(
+                    id_persoana=obj,
+                    defaults={
+                        'functie': form.cleaned_data['functie'],
+                        'salariu': form.cleaned_data['salariu'],
+                    }
+                )
+
+
 admin.site.register(Client)
 admin.site.register(Angajat)
 
@@ -32,8 +124,10 @@ admin.site.register(Tip)
 admin.site.register(Clasa)
 
 
+# ADMINISTRARE MASINI
 @admin.register(Masina)
 class MasinaAdmin(admin.ModelAdmin):
+
     list_display = (
         'id_masina',
         'model',
@@ -63,6 +157,7 @@ admin.site.register(MasinaElectrica)
 admin.site.register(MasinaHibrida)
 
 
+# FORMULAR INCHIRIERE
 class InchiriereAdminForm(forms.ModelForm):
 
     class Meta:
@@ -105,8 +200,10 @@ class InchiriereAdminForm(forms.ModelForm):
         return cleaned_data
 
 
+# ADMINISTRARE INCHIRIERI
 @admin.register(Inchiriere)
 class InchiriereAdmin(admin.ModelAdmin):
+
     form = InchiriereAdminForm
 
     list_display = (
@@ -134,6 +231,7 @@ class InchiriereAdmin(admin.ModelAdmin):
     ordering = ('-data_inceput',)
 
 
+# ALTE MODELE
 admin.site.register(AngajatInchiriere)
 admin.site.register(Plata)
 admin.site.register(Asigurare)

@@ -18,4 +18,8 @@ urlpatterns = [
     path('plata/succes/',views.plata_succes, name='plata_succes'),
     path('plata/anulata/',views.plata_anulata,name='plata_anulata'),
     path('webhook/stripe/',views.webhook_stripe,name='webhook_stripe'),
+    path('angajat/', views.panou_angajat, name='panou_angajat'),
+    path('angajat/inchirieri/', views.angajat_inchirieri, name='angajat_inchirieri'),
+    path('angajat/status-inchirieri/', views.angajat_status_inchirieri, name='angajat_status_inchirieri'),
+    path('angajat/plati/', views.angajat_plati, name='angajat_plati'),
 ]

@@ -1,0 +1,72 @@
+{% extends 'aplicatie/base.html' %}
+
+{% block title %}Panoul angajatului | RentACar{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-md-5 py-5">
+
+    <div class="mx-auto" style="max-width: 1200px;">
+
+        <div class="d-flex justify-content-end mb-4">
+            <a href="{% url 'logout_client' %}" class="btn btn-danger">
+                Deconectare
+            </a>
+        </div>
+        <div class="mb-5">
+            <h1 class="text-start fw-bold mb-2">Panoul angajatului</h1>
+            <p class="text-secondary fs-5 mb-0">
+                Bine ai venit, {{ request.user.persoana.prenume }}!
+            </p>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card h-100 border-secondary shadow">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="fs-1 mb-3">🚗</div>
+                        <h5 class="card-title fw-bold">Închirieri</h5>
+                        <p class="card-text text-secondary flex-grow-1">
+                            Consultă lista închirierilor înregistrate.
+                        </p>
+                        <a href="{% url 'angajat_inchirieri' %}" class="btn btn-primary w-100 mt-3">
+                            Vezi închirierile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card h-100 border-secondary shadow">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="fs-1 mb-3">📋</div>
+                        <h5 class="card-title fw-bold">Status închirieri</h5>
+                        <p class="card-text text-secondary flex-grow-1">
+                            Verifică statusul solicitărilor de închiriere.
+                        </p>
+                        <a href="{% url 'angajat_status_inchirieri' %}" class="btn btn-primary w-100 mt-3">
+                            Vezi statusurile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card h-100 border-secondary shadow">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="fs-1 mb-3">💳</div>
+                        <h5 class="card-title fw-bold">Plăți</h5>
+                        <p class="card-text text-secondary flex-grow-1">
+                            Consultă plățile și statusul acestora.
+                        </p>
+                        <a href="{% url 'angajat_plati' %}" class="btn btn-primary w-100 mt-3">
+                            Vezi plățile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
