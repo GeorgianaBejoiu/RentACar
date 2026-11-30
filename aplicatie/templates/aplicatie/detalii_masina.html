@@ -1,13 +1,13 @@
-
 {% extends 'aplicatie/base.html' %}
 {% load static %}
 
 {% block title %}
-    {{ masina.marca }} {{ masina.model }} - RentACar
+{{ masina.marca }} {{ masina.model }} - RentACar
 {% endblock %}
 
 {% block meta_description %}
-    Închiriază un {{ masina.marca }} {{ masina.model }} de la RentACar. {{ masina.descriere|default:'Descoperă detaliile și prețul acestei mașini disponibile pentru închiriere.'|striptags|truncatechars:150 }}
+Închiriază un {{ masina.marca }} {{ masina.model }} de la RentACar. {{ masina.descriere|default:'Descoperă detaliile și
+prețul acestei mașini disponibile pentru închiriere.'|striptags|truncatechars:150 }}
 {% endblock %}
 
 
@@ -40,34 +40,42 @@
 
 
 {% block content %}
-    <div class="client-container">
-        <h1>{{ masina.marca }} {{ masina.model }}</h1>
+<div class="client-container">
+    <h1>{{ masina.marca }} {{ masina.model }}</h1>
 
-        {% if masina.imagine %}
-            <img src="{{ masina.imagine.url }}"
-                 alt="Autoturism {{ masina.marca }} {{ masina.model }} disponibil pentru închiriere"
-                 class="car-image">
-        {% endif %}
+    {% if masina.imagine %}
+    <img src="{{ masina.imagine.url }}"
+        alt="Autoturism {{ masina.marca }} {{ masina.model }} disponibil pentru închiriere" class="car-image">
+    {% endif %}
 
-        <h2>Informații generale</h2>
+    <h2>Informații generale</h2>
 
-        <p><strong>Marcă:</strong> {{ masina.marca }}</p>
-        <p><strong>Model:</strong> {{ masina.model }}</p>
-        <p><strong>Număr înmatriculare:</strong> {{ masina.nr_inmatriculare }}</p>
-        <p><strong>Tip:</strong> {{ masina.tip }}</p>
-        <p><strong>Clasă:</strong> {{ masina.clasa }}</p>
-        <p><strong>Kilometraj:</strong> {{ masina.nr_km }} km</p>
-        <p><strong>An fabricație:</strong> {{ masina.data_fabricatiei|date:"Y" }}</p>
-        <p><strong>Preț:</strong> {{ masina.pret_ora }} RON/oră</p>
-        <p><strong>Status:</strong> {{ masina.status }}</p>
+    <p><strong>Marcă:</strong> {{ masina.marca }}</p>
+    <p><strong>Model:</strong> {{ masina.model }}</p>
+    <p><strong>Număr înmatriculare:</strong> {{ masina.nr_inmatriculare }}</p>
+    <p><strong>Tip:</strong> {{ masina.tip }}</p>
+    <p><strong>Clasă:</strong> {{ masina.clasa }}</p>
+    <p><strong>Kilometraj:</strong> {{ masina.nr_km }} km</p>
+    <p><strong>An fabricație:</strong> {{ masina.data_fabricatiei|date:"Y" }}</p>
+    <p><strong>Preț:</strong> {{ masina.pret_ora }} RON/oră</p>
+    <p><strong>Status:</strong> {{ masina.status }}</p>
 
-        {% if masina.descriere %}
-            <h2>Descriere</h2>
-            <p>{{ masina.descriere }}</p>
-        {% endif %}
+    {% if masina.descriere %}
+    <h2>Descriere</h2>
+    <p>{{ masina.descriere }}</p>
+    {% endif %}
 
-        <a href="{% url 'lista_masini' %}" class="back-link">
-            Înapoi la lista de mașini
-        </a>
-    </div>
+    {% if user.is_authenticated %}
+    <a href="{% url 'solicitare_inchiriere' slug=masina.slug %}" class="back-link">
+        Solicită închirierea
+    </a>
+    {% else %}
+    <a href="{% url 'login_client' %}" class="back-link">
+        Autentifică-te pentru a solicita închirierea
+    </a>
+    {% endif %}
+    <a href="{% url 'lista_masini' %}" class="back-link">
+        Înapoi la lista de mașini
+    </a>
+</div>
 {% endblock %}

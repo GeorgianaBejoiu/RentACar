@@ -1,0 +1,24 @@
+
+{% extends 'aplicatie/base.html' %}
+
+{% block title %}Plată anulată | RentACar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto text-center" style="max-width: 600px;">
+        <div class="card-body p-5">
+            <h1 class="text-warning mb-3">Plată anulată</h1>
+            <p class="lead">
+                Ai renunțat la efectuarea plății.
+            </p>
+            <p>
+                Solicitarea ta de închiriere rămâne înregistrată.
+                Poți reveni oricând pentru a încerca din nou.
+            </p>
+            <a href="{% url 'solicitarile_mele' %}" class="btn btn-primary mt-3">
+                Înapoi la solicitările mele
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

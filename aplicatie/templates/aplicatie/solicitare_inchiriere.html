@@ -1,0 +1,42 @@
+
+{% extends 'aplicatie/base.html' %}
+
+{% block title %}
+    Solicitare închiriere - {{ masina.marca }} {{ masina.model }} | RentACar
+{% endblock %}
+
+{% block meta_description %}
+    Solicită închirierea unui {{ masina.marca }} {{ masina.model }}.
+{% endblock %}
+
+{% block content %}
+<div class="client-container">
+
+    <h1>Solicitare închiriere</h1>
+
+    <h2>{{ masina.marca }} {{ masina.model }}</h2>
+
+    <p><strong>Preț:</strong> {{ masina.pret_ora }} RON/oră</p>
+
+    <p>
+        Completează perioada în care dorești să închiriezi această mașină.
+        Solicitarea va fi verificată și aprobată de un administrator.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Trimite solicitarea
+        </button>
+    </form>
+
+    <a href="{% url 'detalii_masina' slug=masina.slug %}"
+       class="back-link">
+        Înapoi la detaliile mașinii
+    </a>
+
+</div>
+{% endblock %}

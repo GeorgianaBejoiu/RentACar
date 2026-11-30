@@ -267,7 +267,14 @@ class MasinaHibrida(models.Model):
         return f"{self.id_masina} - Hibrida"
 
 # INCHIRIERE
+
 class Inchiriere(models.Model):
+    STATUS_CHOICES = [
+        ('In asteptare', 'În așteptare'),
+        ('Confirmata', 'Confirmată'),
+        ('Anulata', 'Anulată'),
+    ]
+
     id_inchiriere = models.AutoField(primary_key=True)
 
     id_client = models.ForeignKey(
@@ -285,19 +292,28 @@ class Inchiriere(models.Model):
     data_inceput = models.DateTimeField()
     data_sfarsit = models.DateTimeField()
 
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='In asteptare'
+    )
+
     class Meta:
         db_table = 'Inchiriere'
         verbose_name = 'Inchiriere'
         verbose_name_plural = 'Inchirieri'
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(data_sfarsit__gt=models.F('data_inceput')),
+                condition=models.Q(
+                    data_sfarsit__gt=models.F('data_inceput')
+                ),
                 name='verifica_perioada_inchirierii'
             )
         ]
 
     def __str__(self):
         return f"Inchiriere {self.id_inchiriere}"
+
 
 # ANGAJAT INCHIRIERE
 class AngajatInchiriere(models.Model):
@@ -328,9 +344,15 @@ class AngajatInchiriere(models.Model):
 
     def __str__(self):
         return f"{self.id_angajat} - {self.id_inchiriere}"
-
 # PLATA
 class Plata(models.Model):
+
+    STATUS_CHOICES = [
+        ('In asteptare', 'În așteptare'),
+        ('Platita', 'Plătită'),
+        ('Esuata', 'Eșuată'),
+    ]
+
     id_plata = models.AutoField(primary_key=True)
 
     id_inchiriere = models.ForeignKey(
@@ -344,7 +366,29 @@ class Plata(models.Model):
         decimal_places=2
     )
 
-    data_platii = models.DateTimeField()
+    data_platii = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='In asteptare'
+    )
+
+    stripe_checkout_session_id = models.CharField(
+        max_length=255,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    stripe_payment_intent_id = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True
+    )
 
     class Meta:
         db_table = 'Plata'
@@ -358,7 +402,7 @@ class Plata(models.Model):
         ]
 
     def __str__(self):
-        return f"Plata {self.id_plata} - {self.suma} lei"
+        return f"Plata {self.id_plata} - {self.suma} lei - {self.status}"
 
 # ASIGURARE
 class Asigurare(models.Model):

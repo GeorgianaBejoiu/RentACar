@@ -1,0 +1,29 @@
+
+{% extends 'aplicatie/base.html' %}
+
+{% block title %}Plată efectuată cu succes | RentACar{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto text-center" style="max-width: 600px;">
+        <div class="card-body p-5">
+            <h1 class="text-success mb-3">
+                ✓ Plată efectuată cu succes!
+            </h1>
+
+            <p class="lead">
+                Îți mulțumim pentru plata efectuată!
+            </p>
+
+            <p>
+                Plata ta a fost înregistrată cu succes.
+                Îți dorim o călătorie plăcută alături de RentACar!
+            </p>
+
+            <a href="{% url 'solicitarile_mele' %}" class="btn btn-primary mt-3">
+                Vezi solicitările mele
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

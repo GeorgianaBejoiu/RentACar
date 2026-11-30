@@ -22,6 +22,20 @@
         <p>Te-ai autentificat cu succes.</p>
 
         <p>Suntem bucuroși să te avem alături!</p>
+
+        <div class="client-actions">
+            <a href="{% url 'solicitarile_mele' %}" class="back-link">
+                Solicitările mele
+            </a>
+
+            <a href="{% url 'lista_masini' %}" class="back-link">
+                Vezi mașinile disponibile
+            </a>
+
+            <a href="{% url 'lista_favorite' %}" class="back-link">
+                Mașinile mele favorite
+            </a>
+        </div>
     </div>
 
 {% endblock %}

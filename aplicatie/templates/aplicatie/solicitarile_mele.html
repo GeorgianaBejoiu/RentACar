@@ -1,0 +1,134 @@
+{% extends 'aplicatie/base.html' %}
+{% load static %}
+
+{% block title %}Solicitările mele | RentACar{% endblock %}
+
+{% block meta_description %}
+Vizualizează solicitările tale de închiriere și statusul acestora.
+{% endblock %}
+
+{% block content %}
+
+<main class="solicitari-page">
+
+    <header class="solicitari-header">
+        <h1 class="solicitari-title">Solicitările mele</h1>
+        <p class="solicitari-subtitle">
+            Aici poți urmări solicitările tale și poți achita închirierile confirmate.
+        </p>
+    </header>
+
+    {% if solicitari %}
+
+    <div class="row g-4">
+
+        {% for solicitare in solicitari %}
+
+        <div class="col-12 col-md-6">
+
+            <article class="solicitare-card">
+
+                <h2 class="solicitare-car-title">
+                    {{ solicitare.id_masina.marca }}
+                    {{ solicitare.id_masina.model }}
+                </h2>
+
+                <div class="solicitare-dates">
+
+                    <div class="solicitare-date-box">
+                        <span class="solicitare-date-label">Data preluării</span>
+                        <span class="solicitare-date-value">
+                            {{ solicitare.data_inceput|date:"d.m.Y H:i" }}
+                        </span>
+                    </div>
+
+                    <div class="solicitare-date-box">
+                        <span class="solicitare-date-label">Data returnării</span>
+                        <span class="solicitare-date-value">
+                            {{ solicitare.data_sfarsit|date:"d.m.Y H:i" }}
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="solicitare-status">
+                    <strong>Status solicitare</strong>
+
+                    {% if solicitare.status == 'In asteptare' %}
+                    <span class="badge bg-warning text-dark">
+                        În așteptare
+                    </span>
+                    {% elif solicitare.status == 'Confirmata' %}
+                    <span class="badge bg-success">
+                        Confirmată
+                    </span>
+                    {% elif solicitare.status == 'Anulata' %}
+                    <span class="badge bg-danger">
+                        Anulată
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if solicitare.status == 'Confirmata' %}
+
+                <div class="solicitare-payment">
+
+                    <p class="solicitare-payment-label">
+                        Total de plată
+                    </p>
+
+                    <p class="solicitare-payment-amount">
+                        {{ solicitare.suma_plata }} lei
+                    </p>
+
+                    {% if solicitare.plata and solicitare.plata.status == 'Platita' %}
+                    <span class="badge bg-success">
+                        <i class="bi bi-check-circle"></i>
+                        Mașină închiriată
+                    </span>
+                    {% else %}
+
+                    <form method="post" action="{% url 'initiaza_plata' solicitare.id_inchiriere %}"
+                        class="formular-plata">
+                        {% csrf_token %}
+
+                        <button type="submit" class="solicitare-pay-button">
+                            <i class="bi bi-credit-card"></i>
+                            Plătește cu Stripe
+                        </button>
+                    </form>
+
+                    {% endif %}
+
+                </div>
+
+                {% endif %}
+
+            </article>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="alert alert-info">
+        Nu ai nicio solicitare de închiriere momentan.
+    </div>
+
+    {% endif %}
+
+    <a href="{% url 'lista_masini' %}" class="solicitari-back-button">
+        Înapoi la lista de mașini
+    </a>
+
+</main>
+
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script src="{% static 'aplicatie/plati.js' %}"></script>
+{% endblock %}

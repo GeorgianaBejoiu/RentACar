@@ -1,0 +1,34 @@
+
+{% extends 'aplicatie/base.html' %}
+
+{% block title %}
+Solicitare trimisă | RentACar
+{% endblock %}
+
+{% block meta_description %}
+Confirmarea trimiterii solicitării de închiriere.
+{% endblock %}
+
+{% block content %}
+
+<div class="client-container">
+
+    <h1>Solicitarea a fost trimisă!</h1>
+
+    <p>
+        Îți mulțumim! Solicitarea ta de închiriere a fost înregistrată
+        cu succes.
+    </p>
+
+    <p>
+        Aceasta va fi verificată de un administrator.
+        Vei putea închiria mașina după confirmarea solicitării.
+    </p>
+
+    <a href="{% url 'lista_masini' %}" class="back-link">
+        Înapoi la lista de mașini
+    </a>
+
+</div>
+
+{% endblock %}

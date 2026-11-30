@@ -11,5 +11,11 @@ urlpatterns = [
     path('inregistrare/', views.inregistrare_client, name='inregistrare_client'),
     path('masini/<int:id_masina>/favorite/',views.toggle_favorit,name='toggle_favorit'),
     path('favorite/',views.lista_favorite,name='lista_favorite'),
+    path('solicitarile-mele/',views.solicitarile_mele,name='solicitarile_mele'),
     path('', views.lista_masini, name='home'),
+    path('masini/<slug:slug>/solicitare/',views.solicitare_inchiriere,name='solicitare_inchiriere'),
+    path('inchiriere/<int:id_inchiriere>/plateste/',views.initiaza_plata,name='initiaza_plata'),
+    path('plata/succes/',views.plata_succes, name='plata_succes'),
+    path('plata/anulata/',views.plata_anulata,name='plata_anulata'),
+    path('webhook/stripe/',views.webhook_stripe,name='webhook_stripe'),
 ]

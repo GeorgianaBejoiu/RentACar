@@ -54,3 +54,34 @@ class InregistrareClientForm(forms.Form):
             self.add_error('password2', 'Parolele nu coincid.')
 
         return cleaned_data
+
+class SolicitareInchiriereForm(forms.Form):
+    data_inceput = forms.DateTimeField(
+        label='Data și ora preluării',
+        widget=forms.DateTimeInput(
+            attrs={'type': 'datetime-local'}
+        ),
+        input_formats=['%Y-%m-%dT%H:%M']
+    )
+
+    data_sfarsit = forms.DateTimeField(
+        label='Data și ora returnării',
+        widget=forms.DateTimeInput(
+            attrs={'type': 'datetime-local'}
+        ),
+        input_formats=['%Y-%m-%dT%H:%M']
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        data_inceput = cleaned_data.get('data_inceput')
+        data_sfarsit = cleaned_data.get('data_sfarsit')
+
+        if data_inceput and data_sfarsit:
+            if data_sfarsit <= data_inceput:
+                self.add_error(
+                    'data_sfarsit',
+                    'Data returnării trebuie să fie după data preluării.'
+                )
+
+        return cleaned_data

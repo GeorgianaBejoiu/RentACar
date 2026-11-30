@@ -364,3 +364,180 @@ button:hover {
     background: #ef4444;
     color: white;
 }
+
+/* =========================================
+   PAGINA SOLICITĂRILE MELE
+========================================= */
+
+.solicitari-page {
+    width: calc(100% - 40px);
+    max-width: 1100px;
+    min-height: auto;
+    margin: 0 auto;
+    padding: 65px 0;
+    display: block;
+}
+
+.solicitari-header {
+    margin-bottom: 35px;
+}
+
+.solicitari-page .solicitari-title {
+    color: #ffffff;
+    text-align: left;
+    font-size: 34px;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.solicitari-subtitle {
+    color: #aab7c8;
+    font-size: 15px;
+    margin: 0;
+}
+
+.solicitare-card {
+    height: 100%;
+    padding: 28px;
+    background: #1c293b;
+    border: 1px solid #34445c;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.solicitare-card:hover {
+    transform: translateY(-4px);
+    border-color: #3b82f6;
+}
+
+.solicitare-car-title {
+    color: #ffffff;
+    font-size: 23px;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+.solicitare-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.solicitare-date-box {
+    padding: 14px;
+    background: #101827;
+    border: 1px solid #34445c;
+    border-radius: 10px;
+}
+
+.solicitare-date-label {
+    display: block;
+    color: #8fa2bb;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.solicitare-date-value {
+    display: block;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.solicitare-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 1px solid #34445c;
+    color: #dce5f1;
+}
+
+.solicitare-status .badge {
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+.solicitare-payment {
+    margin-top: 22px;
+    padding: 20px;
+    background: #101827;
+    border: 1px solid #34445c;
+    border-radius: 12px;
+}
+
+.solicitare-payment-label {
+    color: #aab7c8;
+    font-size: 13px;
+    margin-bottom: 5px;
+}
+
+.solicitare-payment-amount {
+    color: #ffffff;
+    font-size: 27px;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+.solicitare-pay-button {
+    display: block;
+    width: 100%;
+    padding: 13px 18px;
+    margin: 0;
+    border: none;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.solicitare-pay-button:hover {
+    background: #1d4ed8;
+}
+
+.solicitare-pay-button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.solicitari-back-button {
+    display: inline-block;
+    margin-top: 30px;
+    padding: 12px 22px;
+    color: #dce5f1;
+    background: #37465c;
+    border: 1px solid #4b5d76;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.solicitari-back-button:hover {
+    color: #ffffff;
+    background: #4b5d76;
+}
+
+@media (max-width: 600px) {
+    .solicitari-page {
+        width: calc(100% - 30px);
+        padding: 35px 0;
+    }
+
+    .solicitari-page .solicitari-title {
+        font-size: 27px;
+    }
+
+    .solicitare-card {
+        padding: 20px;
+    }
+
+    .solicitare-dates {
+        grid-template-columns: 1fr;
+    }
+}
