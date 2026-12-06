@@ -178,9 +178,9 @@ class Masina(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             denumire = f"{self.marca.marca} {self.model}"
-            slug_baza = slugify(denumire)
-            slug = slug_baza
-            numar = 1
+            slug_baza = slugify(denumire) #transformatextul intr-o forma potrivita URL
+            slug = slug_baza #primeste initial valoarea de baza
+            numar = 1 #contor folosit daca slug-ul exista deja
 
             while Masina.objects.filter(slug=slug).exclude(
                 pk=self.pk

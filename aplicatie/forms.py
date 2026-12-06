@@ -61,6 +61,7 @@ class SolicitareInchiriereForm(forms.Form):
         widget=forms.DateTimeInput(
             attrs={'type': 'datetime-local'}
         ),
+        # Specificăm formatul în care Django primește data și ora
         input_formats=['%Y-%m-%dT%H:%M']
     )
 

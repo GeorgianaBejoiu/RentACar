@@ -128,6 +128,7 @@ def logout_client(request):
 
 
 def lista_masini(request):
+    #initializare variabile
     masini_favorite_ids = set()
     nume_client = ''
 
@@ -136,7 +137,7 @@ def lista_masini(request):
 
         if client is not None:
             persoana = request.user.persoana
-
+        #luam id-ul clientului pt a lua doar masinile favorite asociate contului respectiv
             masini_favorite_ids = set(
                 MasinaFavorite.objects.filter(
                     id_client=client
@@ -216,6 +217,7 @@ def inregistrare_client(request):
     form = InregistrareClientForm(request.POST or None)
 
     if request.method == 'POST' and form.is_valid():
+        #grupeaza operatiile asupra bazei de date intr-o singura tranzactie
         with transaction.atomic():
             utilizator = User.objects.create_user(
                 username=form.cleaned_data['username'],
@@ -321,6 +323,7 @@ class MasiniSitemap(Sitemap):
     def items(self):
         return Masina.objects.filter(status='Disponibila')
 
+#genereaza adreasa URL pt fiecare masina
     def location(self, obj):
         return reverse(
             'detalii_masina',
@@ -333,9 +336,11 @@ class PaginiSitemap(Sitemap):
     priority = 1.0
     changefreq = 'weekly'
 
+    #listă cu numele rutelor care vor fi incluse în sitemap
     def items(self):
         return ['home', 'lista_masini']
 
+    #generează adresa URL pentru fiecare element primit din items()
     def location(self, item):
         return reverse(item)
 
@@ -361,6 +366,7 @@ def solicitare_inchiriere(request, slug):
         data_inceput = form.cleaned_data['data_inceput']
         data_sfarsit = form.cleaned_data['data_sfarsit']
 
+    #verf daca se vrea ca o masina sa fie inchirita intr-o perioda selectata de alt client, aceeasi masina 
         inchiriere_existenta = Inchiriere.objects.filter(
             id_masina=masina,
             status='Confirmata',
@@ -605,6 +611,7 @@ def initiaza_plata(request, id_inchiriere):
             cancel_url=request.build_absolute_uri(
                 reverse('plata_anulata')
             ),
+            #se trimite catre stripe identificatorii înregistrării de plată și ai închirierii
             client_reference_id=str(plata.id_plata),
             metadata={
                 'plata_id': str(plata.id_plata),
@@ -644,6 +651,7 @@ def plata_succes(request):
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
 
+#recupereaza sesiunea de plata
     try:
         sesiune = stripe.checkout.Session.retrieve(session_id)
     except stripe.StripeError as e:
@@ -729,10 +737,11 @@ def plata_anulata(request):
         'aplicatie/plata_anulata.html'
     )
 
-
+#confirmarea platilor de la server la server
 @csrf_exempt
 @require_POST
 def webhook_stripe(request):
+    # Preluăm cheia secretă folosită pentru verificarea semnăturii webhook-ului
     webhook_secret = getattr(settings, 'STRIPE_WEBHOOK_SECRET', None)
 
     if not webhook_secret:
@@ -741,6 +750,7 @@ def webhook_stripe(request):
     payload = request.body
     semnatura = request.headers.get('Stripe-Signature')
 
+    # Verificăm semnătura și construim obiectul eveniment Stripe.
     try:
         eveniment = stripe.Webhook.construct_event(
             payload,
@@ -750,6 +760,7 @@ def webhook_stripe(request):
     except (ValueError, stripe.SignatureVerificationError):
         return HttpResponse('Semnătură invalidă.', status=400)
 
+    #Procesăm doar evenimentele care indică finalizarea sesiunii  sau confirmarea unei plăți
     if eveniment['type'] not in [
         'checkout.session.completed',
         'checkout.session.async_payment_succeeded'
@@ -759,6 +770,7 @@ def webhook_stripe(request):
             status=200
         )
 
+    #Extragem sesiunea de plată din datele evenimentului
     sesiune = eveniment['data']['object']
 
     # Convertim obiectul Stripe într-un dicționar Python
@@ -773,6 +785,7 @@ def webhook_stripe(request):
             status=200
         )
 
+    # Preluăm metadatele sesiunii si Extragem ID-ul plății din metadate
     metadata = sesiune.get('metadata') or {}
     plata_id = metadata.get('plata_id')
 
@@ -784,11 +797,13 @@ def webhook_stripe(request):
 
     try:
         with transaction.atomic():
+            # select_for_update() blochează temporar înregistrarea pentru a preveni actualizările simultane necontrolate
             plata = Plata.objects.select_for_update().get(
                 id_plata=plata_id,
                 stripe_checkout_session_id=sesiune['id']
             )
 
+            # Calculăm suma în bani pentru a o compara cu suma Stripe
             suma_centime = int(plata.suma * 100)
 
             if (

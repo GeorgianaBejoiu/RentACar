@@ -45,9 +45,11 @@ class PersoanaAdminForm(forms.ModelForm):
         model = Persoana
         fields = '__all__'
 
+ 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+# Verificăm dacă persoana are deja un ID în baza de date dacă are, înseamnă că edităm o înregistrare existentă.
         if self.instance.pk:
             angajat = Angajat.objects.filter(
                 id_persoana=self.instance
