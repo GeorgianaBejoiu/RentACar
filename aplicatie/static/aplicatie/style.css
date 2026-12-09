@@ -355,15 +355,12 @@ button:hover {
     line-height: 1;
 }
 
+/* Aspectul butonului la trecerea mouse-ului */
 .favorite-btn:hover {
-    background: #ef4444;
-    color: white;
+    background: transparent;
+    color: #ef4444;
 }
 
-.favorite-btn.is-favorite {
-    background: #ef4444;
-    color: white;
-}
 
 /* =========================================
    PAGINA SOLICITĂRILE MELE

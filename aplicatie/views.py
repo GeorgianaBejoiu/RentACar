@@ -417,12 +417,14 @@ def solicitarile_mele(request):
         status='Platita'
     ).values_list('id_inchiriere_id', flat=True)
 
+#solicitarile pt clientul respectiv
     solicitari = Inchiriere.objects.filter(
         id_client=client
     ).exclude(
         id_inchiriere__in=inchirieri_platite
     ).exclude(
         status='Anulata'
+        #interogare, informatii despre masina si solicitare
     ).select_related(
         'id_masina'
     ).order_by('-data_inceput')
@@ -450,7 +452,7 @@ def istoric_inchirieri(request):
         return HttpResponseForbidden(
             'Doar clienții pot vedea istoricul închirierilor.'
         )
-
+#preia platiile cu statusul platita si anulata
     plati = Plata.objects.filter(
         id_inchiriere__id_client=client,
         status='Platita'
@@ -498,6 +500,7 @@ def initiaza_plata(request, id_inchiriere):
             'Doar clienții pot efectua plăți.'
         )
 
+    #identifica inchirierea
     inchiriere = get_object_or_404(
         Inchiriere,
         id_inchiriere=id_inchiriere,
@@ -516,6 +519,7 @@ def initiaza_plata(request, id_inchiriere):
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
 
+#verf daca inchirierea este deja platita
     plata = Plata.objects.filter(
         id_inchiriere=inchiriere,
         status='Platita'
@@ -526,20 +530,22 @@ def initiaza_plata(request, id_inchiriere):
 
     suma = calculeaza_suma_inchirierii(inchiriere)
 
+#verf daca exista deja o plata in asteptare
     plata = Plata.objects.filter(
         id_inchiriere=inchiriere,
         status='In asteptare'
     ).order_by('-id_plata').first()
-
+#verf daca plata are deja o sesiune stripe
     if plata and plata.stripe_checkout_session_id:
         try:
+            #se verf sesiunea existeanta
             sesiune_existenta = stripe.checkout.Session.retrieve(
                 plata.stripe_checkout_session_id
             )
-
+            #sesiune existeanta
             if sesiune_existenta.status == 'open':
                 return redirect(sesiune_existenta.url)
-
+            #sesiune completa, verf daca este platita
             if sesiune_existenta.status == 'complete':
                 if sesiune_existenta.payment_status == 'paid':
                     if (
@@ -587,8 +593,10 @@ def initiaza_plata(request, id_inchiriere):
         plata.save(update_fields=['suma'])
 
     try:
+        #creeaza sesiunea de plata stripe
         sesiune = stripe.checkout.Session.create(
             allowed_payment_method_types=['card'],
+            #se stabilesc detasliile produsului
             line_items=[{
                 'price_data': {
                     'currency': 'ron',
@@ -603,6 +611,7 @@ def initiaza_plata(request, id_inchiriere):
                 'quantity': 1,
             }],
             mode='payment',
+            #pagina succes
             success_url=(
                 request.build_absolute_uri(
                     reverse('plata_succes')
@@ -611,7 +620,7 @@ def initiaza_plata(request, id_inchiriere):
             cancel_url=request.build_absolute_uri(
                 reverse('plata_anulata')
             ),
-            #se trimite catre stripe identificatorii înregistrării de plată și ai închirierii
+            #se trimite catre stripe identificatorii înregistrării de plată și ai închirierii pt identificarea in baza de date
             client_reference_id=str(plata.id_plata),
             metadata={
                 'plata_id': str(plata.id_plata),
@@ -619,6 +628,7 @@ def initiaza_plata(request, id_inchiriere):
             },
         )
 
+        #se salveaza sesiunea in baza de date
         plata.stripe_checkout_session_id = sesiune.id
         plata.save(update_fields=['stripe_checkout_session_id'])
 
@@ -669,6 +679,7 @@ def plata_succes(request):
 
     sesiune = sesiune.to_dict()
 
+#se extrag date despre plata
     metadata = sesiune.get('metadata') or {}
     plata_id = metadata.get('plata_id')
 
@@ -687,6 +698,7 @@ def plata_succes(request):
 
     try:
         with transaction.atomic():
+            #identifica plata si blocheaza inregistrarea
             plata = Plata.objects.select_for_update().get(
                 id_plata=plata_id,
                 stripe_checkout_session_id=session_id,

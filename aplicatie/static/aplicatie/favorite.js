@@ -23,43 +23,39 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             })
 
-            //Verificăm dacă răspunsul serverului este valid și îl transformăm în JSON.
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error('A apărut o eroare.');
-                }
-                return response.json();
-            })
+                //Verificăm dacă răspunsul serverului este valid și îl transformăm în JSON.
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('A apărut o eroare.');
+                    }
+                    return response.json();
+                })
 
-            // Prelucrăm datele primite de la server și actualizăm aspectul butonului.
-            .then(function (data) {
+                // Prelucrăm datele primite de la server și actualizăm aspectul butonului.
+                .then(function (data) {
 
-                if (data.success) {
-                    // Dacă mașina a fost adăugată la favorite, afișăm o inimă plină.
-                    if (data.este_favorita) {
-                        buton.textContent = '♥';
-                        buton.classList.remove('btn-outline-danger');
-                        buton.classList.add('btn-danger');
-                        buton.setAttribute('aria-pressed', 'true');
-                    } else {// Dacă mașina a fost eliminată, afișăm o inimă goală.
-                        buton.textContent = '♡';
-                        buton.classList.remove('btn-danger');
-                        buton.classList.add('btn-outline-danger');
-                        buton.setAttribute('aria-pressed', 'false');
+                    if (data.success) {
+                        // Dacă mașina a fost adăugată la favorite, afișăm o inimă plină.
+                        if (data.este_favorita) {
+                            buton.textContent = '♥';
+                            buton.setAttribute('aria-pressed', 'true');
+                        } else {
+                            buton.textContent = '♡';
+                            buton.setAttribute('aria-pressed', 'false');
+                        }
+
+                        // Dacă serverul indică o problemă, afișăm mesajul de eroare.
+                    } else {
+                        alert(data.error || 'Nu s-a putut modifica lista de favorite.');
                     }
 
-                    // Dacă serverul indică o problemă, afișăm mesajul de eroare.
-                } else {
-                    alert(data.error || 'Nu s-a putut modifica lista de favorite.');
-                }
+                })
 
-            })
-
-            // Gestionăm erorile apărute în timpul trimiterii sau prelucrării cererii.
-            .catch(function (error) {
-                console.error(error);
-                alert('Nu am putut salva modificarea. Încearcă din nou.');
-            });
+                // Gestionăm erorile apărute în timpul trimiterii sau prelucrării cererii.
+                .catch(function (error) {
+                    console.error(error);
+                    alert('Nu am putut salva modificarea. Încearcă din nou.');
+                });
 
         });
 

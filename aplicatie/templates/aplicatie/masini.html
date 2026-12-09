@@ -138,7 +138,7 @@ Descoperă mașinile disponibile pentru închiriere la RentACar. Alege marca, mo
                         {% if user.is_authenticated %}
                             <button
                                 type="button"
-                                class="favorite-btn {% if masina.id_masina in masini_favorite_ids %}is-favorite{% endif %}"
+                                class="favorite-btn"
                                 data-url="{% url 'toggle_favorit' masina.id_masina %}"
                                 aria-label="Adaugă sau elimină de la favorite"
                                 aria-pressed="{% if masina.id_masina in masini_favorite_ids %}true{% else %}false{% endif %}"
